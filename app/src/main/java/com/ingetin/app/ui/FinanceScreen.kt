@@ -71,6 +71,8 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.ui.unit.dp
 import com.ingetin.app.data.FinanceMonth
 import com.ingetin.app.data.FinanceRepo
@@ -284,10 +286,13 @@ private fun Overview(state: FinanceState, refresh: () -> Unit) {
                 item(key = "hero") { Hero(current, previous, average) }
                 item(key = "trend") {
                     Card {
-                        Text("Pengeluaran 12 bulan", style = MaterialTheme.typography.titleMedium, color = LocalPalette.current.ink)
-                        Text("Ketuk batang untuk lihat bulannya", style = MaterialTheme.typography.bodySmall, color = LocalPalette.current.muted)
-                        Spacer(Modifier.height(12.dp))
-                        TrendChart(months, current.month, average) { selected = it.toString() }
+                        Text("Pengeluaran per bulan", style = MaterialTheme.typography.titleMedium, color = LocalPalette.current.ink)
+                        Text(
+                            "Kolom kanan: selisih dari rata-rata ${Fmt.short(average)}. Merah lebih boros, biru lebih hemat.",
+                            style = MaterialTheme.typography.bodySmall, color = LocalPalette.current.muted,
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        MonthRows(months, current.month, average) { selected = it.toString() }
                     }
                 }
                 item(key = "types") {
@@ -413,110 +418,68 @@ private fun Hero(m: FinanceMonth, previous: FinanceMonth?, average: Long) {
 }
 
 /**
- * Twelve bars around the selected month. Only two values are written on the plot: the selected month
- * and the highest month, so the numbers can be read on a phone without crowding. The dashed line is the
- * all-time average, labelled on the side away from the selected bar. Tapping a bar opens that month.
+ * The last twelve months around the selected one as rows, newest first, so every amount is readable
+ * on a phone without tapping. The bar compares months; the right column says how far each month is
+ * from the average. Tapping a row opens that month.
  */
 @Composable
-private fun TrendChart(months: List<FinanceMonth>, selected: YearMonth, average: Long, onSelect: (YearMonth) -> Unit) {
+private fun MonthRows(months: List<FinanceMonth>, selected: YearMonth, average: Long, onSelect: (YearMonth) -> Unit) {
     val p = LocalPalette.current
+    // A fixed window of the latest twelve months, so a row does not move out from under the finger when
+    // it is tapped. Only a month older than that window shifts it, far enough to include that month.
     val selIndex = months.indexOfFirst { it.month == selected }
-    val end = (maxOf(selIndex + 6, 11)).coerceAtMost(months.lastIndex) + 1
-    val shown = months.subList(maxOf(0, end - 12), end)
-    val max = (shown.maxOfOrNull { it.total } ?: 1L).coerceAtLeast(maxOf(1L, average)).toFloat()
-    val peak = shown.indices.maxByOrNull { shown[it].total } ?: -1
-    val sel = shown.indexOfFirst { it.month == selected }
-    val rest = p.muted.copy(alpha = 0.32f)
-    val measurer = rememberTextMeasurer()
-    val small = MaterialTheme.typography.labelSmall
-    val summary = shown.joinToString(", ") { "${Fmt.monthYear(it.month.atDay(1))} ${Fmt.short(it.total)}" }
+    val start = minOf(maxOf(0, months.size - 12), maxOf(0, selIndex))
+    val shown = months.subList(start, minOf(months.size, start + 12)).reversed()
+    val max = (shown.maxOfOrNull { it.total } ?: 1L).coerceAtLeast(1L).toFloat()
+    val thisYear = YearMonth.now().year
 
-    Canvas(
-        Modifier.fillMaxWidth().height(176.dp).pointerInput(shown) {
-            // A tap only when the finger did not travel: a pull-to-refresh that starts on the chart must not change month.
-            awaitEachGesture {
-                val down = awaitFirstDown(requireUnconsumed = false)
-                val up = waitForUpOrCancellation() ?: return@awaitEachGesture
-                if ((up.position - down.position).getDistance() > viewConfiguration.touchSlop) return@awaitEachGesture
-                val i = (up.position.x / (size.width / shown.size)).toInt().coerceIn(0, shown.lastIndex)
-                onSelect(shown[i].month)
-            }
-        }.semantics { contentDescription = "Pengeluaran per bulan, rata-rata ${Fmt.short(average)}: $summary" },
-    ) {
-        val top = 24.dp.toPx()
-        val plotH = size.height - top
-        val slot = size.width / shown.size
-        val barW = slot * 0.6f
-        val r = minOf(6.dp.toPx(), barW / 2)
-        fun barTop(total: Long) = size.height - maxOf(3.dp.toPx(), (total / max) * plotH)
-
-        shown.forEachIndexed { i, m ->
-            val x = i * slot + (slot - barW) / 2
-            val y = barTop(m.total)
-            // Rounded at the data end only; the base sits flat on the baseline.
-            val path = Path().apply {
-                addRoundRect(
-                    RoundRect(
-                        left = x, top = y, right = x + barW, bottom = size.height,
-                        topLeftCornerRadius = CornerRadius(r), topRightCornerRadius = CornerRadius(r),
-                    ),
-                )
-            }
-            drawPath(path, if (i == sel) p.money else rest)
-        }
-
-        fun label(i: Int, color: Color, bold: Boolean) {
-            val t = measurer.measure(
-                Fmt.short(shown[i].total),
-                small.copy(color = color, fontWeight = if (bold) FontWeight.Bold else FontWeight.Medium),
-            )
-            val pad = 4.dp.toPx()
-            val cx = i * slot + slot / 2
-            val x = (cx - t.size.width / 2).coerceIn(pad, size.width - t.size.width - pad)
-            val y = barTop(shown[i].total) - t.size.height - 4.dp.toPx()
-            drawRoundRect(p.surface, Offset(x - pad, y), Size(t.size.width + pad * 2, t.size.height.toFloat()), CornerRadius(pad))
-            drawText(t, topLeft = Offset(x, y))
-        }
-
-        val y = size.height - (average / max) * plotH
-        drawLine(
-            p.muted, Offset(0f, y), Offset(size.width, y), 1.5.dp.toPx(),
-            pathEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 5.dp.toPx())),
-        )
-        // Value labels sit on top of the line, each on a surface chip, so a dash never runs through a number.
-        if (peak >= 0 && peak != sel) label(peak, p.muted, bold = false)
-        if (sel >= 0) label(sel, p.ink, bold = true)
-    }
-    Spacer(Modifier.height(8.dp))
-    Row(Modifier.fillMaxWidth()) {
-        shown.forEachIndexed { i, m ->
+    Column {
+        shown.forEach { m ->
             val isSel = m.month == selected
-            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+            val diff = m.total - average
+            val label = Fmt.month(m.month.atDay(1)).take(3) +
+                if (m.month.year != thisYear) " '" + (m.month.year % 100).toString().padStart(2, '0') else ""
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 44.dp).clip(RoundedCornerShape(12.dp))
+                    .background(if (isSel) p.money.copy(alpha = 0.12f) else Color.Transparent)
+                    .clickable(role = Role.Button, onClickLabel = "Buka ${Fmt.monthYear(m.month.atDay(1))}") { onSelect(m.month) }
+                    .padding(horizontal = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 Text(
-                    Fmt.month(m.month.atDay(1)).take(3),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = if (isSel) p.moneyText else p.muted,
+                    label,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = if (isSel) p.moneyText else p.ink,
                     fontWeight = if (isSel) FontWeight.Bold else FontWeight.Normal,
                     maxLines = 1,
+                    modifier = Modifier.width(66.dp),
                 )
-                // The year is written where it changes, so a 12-month window that crosses January stays readable.
-                if (i == 0 || m.month.monthValue == 1) {
-                    Text("'" + (m.month.year % 100).toString().padStart(2, '0'), style = MaterialTheme.typography.labelSmall, color = p.muted, maxLines = 1)
+                Box(Modifier.padding(start = 6.dp).weight(1f).height(8.dp).clip(RoundedCornerShape(4.dp)).background(p.line)) {
+                    Box(
+                        Modifier.fillMaxHeight().fillMaxWidth((m.total / max).coerceIn(0.02f, 1f))
+                            .clip(RoundedCornerShape(4.dp)).background(if (isSel) p.money else p.muted.copy(alpha = 0.45f)),
+                    )
                 }
+                Text(
+                    Fmt.rupiah(m.total),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = p.ink,
+                    fontWeight = if (isSel) FontWeight.Bold else FontWeight.Medium,
+                    textAlign = TextAlign.End,
+                    maxLines = 1,
+                    modifier = Modifier.padding(start = 10.dp).width(104.dp),
+                )
+                Text(
+                    (if (diff > 0) "+" else "\u2212") + Fmt.short(kotlin.math.abs(diff)),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (diff > 0) p.rose else p.moneyText,
+                    fontWeight = FontWeight.Medium,
+                    textAlign = TextAlign.End,
+                    maxLines = 1,
+                    modifier = Modifier.width(52.dp),
+                )
             }
         }
-    }
-    Spacer(Modifier.height(10.dp))
-    // Key for the dashed line, drawn with the same dash so the two are matched at a glance.
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Canvas(Modifier.size(width = 17.dp, height = 8.dp)) {
-            drawLine(
-                p.muted, Offset(0f, size.height / 2), Offset(size.width, size.height / 2), 1.5.dp.toPx(),
-                pathEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 5.dp.toPx())),
-            )
-        }
-        Spacer(Modifier.width(8.dp))
-        Text("Rata-rata ${Fmt.short(average)} per bulan", style = MaterialTheme.typography.bodySmall, color = p.muted)
     }
 }
 
