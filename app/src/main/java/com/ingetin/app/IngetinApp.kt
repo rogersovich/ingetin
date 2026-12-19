@@ -4,6 +4,7 @@ import android.app.Application
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import com.ingetin.app.alarm.MidnightRefresh
+import com.ingetin.app.data.FinanceRepo
 import com.ingetin.app.data.Repo
 
 class IngetinApp : Application() {
@@ -15,6 +16,7 @@ class IngetinApp : Application() {
             }
         )
         Repo.init(this)
+        FinanceRepo.init(this)
         MidnightRefresh.schedule(this)
     }
 

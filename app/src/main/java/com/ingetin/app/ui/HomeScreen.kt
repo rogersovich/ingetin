@@ -21,7 +21,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -128,7 +128,7 @@ fun HomeScreen(
                                 .clip(pill)
                                 .background(p.surface)
                                 .border(1.5.dp, p.line, pill)
-                                .clickable(onClick = actions.history)
+                                .clickable(role = Role.Button, onClick = actions.history)
                                 .padding(horizontal = 16.dp, vertical = 12.dp),
                         )
                     }
@@ -192,11 +192,13 @@ fun HomeScreen(
             Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(140.dp)
                 .background(Brush.verticalGradient(listOf(p.paper.copy(alpha = 0f), p.paper)))
         )
+        // Paper behind the pinned button: the list fades out under it instead of showing through the gap.
+        EdgeFade(Modifier.align(Alignment.BottomCenter), height = 108.dp, solidFrom = 0.3f)
         ChunkyButton(
             text = "Tambah pengingat",
             onClick = actions.add,
             fillWidth = true,
-            modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(horizontal = 20.dp, vertical = 16.dp),
+            modifier = Modifier.align(Alignment.BottomCenter).padding(horizontal = 20.dp, vertical = 16.dp),
             leading = { PlusIcon() },
         )
     }

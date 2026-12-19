@@ -16,6 +16,9 @@ Warm, calm, confident. A bill reminder should lower stress, not add noise. Playf
 | tangerine | #FF6B2C (deep #D9541B) | same | the one accent: primary actions, brand |
 | mint | #1FAF6E (deep #168A55) | same | semantic only: paid / success |
 | rose | #E5484D | #FF6B70 | semantic only: overdue |
+| cobalt | #3E63DD (deep #2F4FB8), text #3451C7 | same, text #8EA6FF | accent of the Keuangan space only |
+
+Two spaces, two accents: Tagihan is warm (tangerine), Keuangan is cool (cobalt), so money never reads as a bill reminder. Each accent stays inside its own space; mint and rose keep their single meanings in both.
 
 Category colors appear only inside category glyphs, so a bill is recognisable at a glance. They never color buttons or text.
 
@@ -37,3 +40,7 @@ Nunito (variable, bundled). Rounded terminals match the chunky shapes. ExtraBold
 
 ## Illustration
 Hand-built vector glyphs per bill category (two-tone, rounded joins). One empty-state illustration (calendar sheet with a checked day) drawn in code. No emoji, no stock illustration.
+
+## Navigation
+A bottom bar with two spaces, Tagihan and Keuangan, in the thumb zone. Each item is a hand-drawn glyph (calendar with a check, three bars) over a pill tinted with that space's accent. Controls that are used often sit low: the add-reminder button, the Keuangan month strip pinned above the bar, and bottom sheets for detail lists. Headers at the top only carry titles and status.
+

@@ -29,6 +29,16 @@ object Fmt {
     fun longDate(d: LocalDate): String = d.format(longDate)
     fun month(d: LocalDate): String = d.format(month).replaceFirstChar { it.uppercase() }
 
+    /** Compact amount for chart labels: 950rb, 4,3 jt. */
+    fun short(amount: Long): String = when {
+        amount >= 1_000_000 -> {
+            val tenths = (amount + 50_000) / 100_000
+            if (tenths % 10 == 0L) "${tenths / 10} jt" else "${tenths / 10},${tenths % 10} jt"
+        }
+        amount >= 1_000 -> "${(amount + 500) / 1_000}rb"
+        else -> amount.toString()
+    }
+
     fun dayMonth(d: LocalDate): String = d.format(dayMonth)
 
     fun monthYear(d: LocalDate): String = d.format(monthYear).replaceFirstChar { it.uppercase() }

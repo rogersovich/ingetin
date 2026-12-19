@@ -33,6 +33,11 @@ data class Palette(
     val mintDeep: Color = Color(0xFF168A55),
     val rose: Color,
     val roseSoft: Color,
+    /** Accent of the Keuangan space only: cool cobalt so money never reads as a bill reminder. */
+    val money: Color = Color(0xFF3E63DD),
+    val moneyDeep: Color = Color(0xFF2F4FB8),
+    /** Cobalt for text and icons on paper/surface, tuned per theme for AA contrast. */
+    val moneyText: Color,
     val isDark: Boolean,
 )
 
@@ -44,6 +49,7 @@ private val Light = Palette(
     muted = Color(0xFF6E7383),
     rose = Color(0xFFE5484D),
     roseSoft = Color(0xFFFDECEC),
+    moneyText = Color(0xFF3451C7),
     isDark = false,
 )
 
@@ -55,6 +61,7 @@ private val Dark = Palette(
     muted = Color(0xFF9CA1AF),
     rose = Color(0xFFFF6B70),
     roseSoft = Color(0xFF3A2125),
+    moneyText = Color(0xFF8EA6FF),
     isDark = true,
 )
 

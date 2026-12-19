@@ -55,6 +55,7 @@ class MainActivity : ComponentActivity() {
                 val stats by Repo.stats.collectAsState()
                 val p by perms
                 var route by rememberSaveable { mutableLongStateOf(HOME) }
+                var tab by rememberSaveable { mutableStateOf(Tab.BILLS) }
                 // Cards rise in only the first time they appear in this session.
                 val seen = remember { mutableSetOf<Long>() }
 
@@ -70,6 +71,11 @@ class MainActivity : ComponentActivity() {
                     label = "route",
                 ) { r ->
                     if (r == HOME) {
+                        AppShell(
+                            tab = tab,
+                            onTab = { tab = it },
+                            money = { FinanceScreen() },
+                            bills = {
                         HomeScreen(
                             reminders = reminders,
                             stats = stats,
@@ -88,6 +94,8 @@ class MainActivity : ComponentActivity() {
                                     perms.value = readPerms()
                                 },
                             ),
+                        )
+                            },
                         )
                     } else if (r == HISTORY) {
                         val history by Repo.history.collectAsState()
