@@ -1,0 +1,7 @@
+<resources>
+    <string name="app_name">Ingetin</string>
+    <string name="widget_label">Tagihan terdekat</string>
+    <string name="widget_desc">Satu baris. Ketuk panah untuk lihat tagihan berikutnya, centang untuk tandai lunas</string>
+    <string name="channel_name">Pengingat tagihan</string>
+    <string name="channel_desc">Notifikasi sebelum dan saat jatuh tempo</string>
+</resources>

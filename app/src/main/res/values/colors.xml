@@ -1,0 +1,10 @@
+<resources>
+    <color name="paper">#FAF7F2</color>
+    <color name="tangerine">#FF6B2C</color>
+    <color name="tangerine_deep">#D9541B</color>
+    <color name="glass_tint">#1D2230</color>
+    <color name="glass_text">#FFFFFF</color>
+    <color name="glass_sub">#D9FFFFFF</color>
+    <color name="glass_rose">#FFB8BA</color>
+    <color name="glass_mint">#A6F2C9</color>
+</resources>
