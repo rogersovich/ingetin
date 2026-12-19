@@ -68,6 +68,7 @@ data class Perms(
 
 class HomeActions(
     val add: () -> Unit,
+    val history: () -> Unit,
     val open: (Long) -> Unit,
     val pay: (Long) -> Unit,
     val askNotifications: () -> Unit,
@@ -113,8 +114,24 @@ fun HomeScreen(
         ) {
             item(key = "top") {
                 Column(Modifier.statusBarsPadding().padding(top = 20.dp)) {
-                    Text("Ingetin", style = MaterialTheme.typography.headlineMedium, color = p.accent)
-                    Text(Fmt.longDate(today), style = MaterialTheme.typography.bodyMedium, color = p.muted)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("Ingetin", style = MaterialTheme.typography.headlineMedium, color = p.accent)
+                            Text(Fmt.longDate(today), style = MaterialTheme.typography.bodyMedium, color = p.muted)
+                        }
+                        val pill = RoundedCornerShape(12.dp)
+                        Text(
+                            "Riwayat",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = p.ink,
+                            modifier = Modifier
+                                .clip(pill)
+                                .background(p.surface)
+                                .border(1.5.dp, p.line, pill)
+                                .clickable(onClick = actions.history)
+                                .padding(horizontal = 16.dp, vertical = 12.dp),
+                        )
+                    }
                     Spacer(Modifier.height(16.dp))
                     SummaryCard(stats, today)
                 }

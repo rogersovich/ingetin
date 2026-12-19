@@ -89,6 +89,14 @@ class Db(context: Context) : SQLiteOpenHelper(context, "ingetin.db", null, 2) {
         })
     }
 
+    fun allPayments(): List<Payment> =
+        readableDatabase.rawQuery("SELECT * FROM payment ORDER BY paid_at DESC, id DESC", null)
+            .use { c -> buildList { while (c.moveToNext()) add(c.toPayment()) } }
+
+    fun deletePayment(id: Long) {
+        writableDatabase.delete("payment", "id = ?", arrayOf(id.toString()))
+    }
+
     fun payments(fromDay: LocalDate, toDay: LocalDate): List<Payment> =
         readableDatabase.rawQuery(
             "SELECT * FROM payment WHERE due_day BETWEEN ? AND ? ORDER BY paid_at DESC",
@@ -108,6 +116,16 @@ class Db(context: Context) : SQLiteOpenHelper(context, "ingetin.db", null, 2) {
                 )
             }
         }
+
+    private fun Cursor.toPayment() = Payment(
+        id = long("id"),
+        reminderId = long("reminder_id"),
+        title = str("title"),
+        category = Category.of(str("category")),
+        amount = long("amount"),
+        dueDate = LocalDate.ofEpochDay(long("due_day")),
+        paidAt = long("paid_at"),
+    )
 
     private fun Cursor.toReminder() = Reminder(
         id = long("id"),

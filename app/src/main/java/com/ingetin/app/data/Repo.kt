@@ -22,6 +22,10 @@ object Repo {
     private val _reminders = MutableStateFlow<List<Reminder>>(emptyList())
     val reminders: StateFlow<List<Reminder>> = _reminders
 
+    private val _history = MutableStateFlow<List<Payment>>(emptyList())
+    /** Every payment, newest first. */
+    val history: StateFlow<List<Payment>> = _history
+
     private val _stats = MutableStateFlow(MonthStats(0, 0, 0, 0))
     val stats: StateFlow<MonthStats> = _stats
 
@@ -36,6 +40,7 @@ object Repo {
         settleAutoPay()
         val all = db.reminders()
         _reminders.value = all.filterNot { it.done }
+        _history.value = db.allPayments()
 
         val today = LocalDate.now()
         val first = today.withDayOfMonth(1)
@@ -72,6 +77,25 @@ object Repo {
         db.upsert(Schedule.advance(r))
         cancelNotification(id)
         changed(id)
+    }
+
+    /**
+     * Undo a "paid" tapped by mistake: removes the payment and puts the bill back on the date it
+     * was paid for. Only offered for the latest payment of a bill that is not auto-pay
+     * (an auto-pay bill past its date would settle again right away).
+     */
+    fun canUndo(p: Payment): Boolean {
+        val r = db.reminder(p.reminderId) ?: return false
+        if (r.autoPay) return false
+        return _history.value.firstOrNull { it.reminderId == p.reminderId }?.id == p.id
+    }
+
+    fun undoPayment(p: Payment) {
+        if (!canUndo(p)) return
+        val r = db.reminder(p.reminderId) ?: return
+        db.deletePayment(p.id)
+        db.upsert(r.copy(dueDate = p.dueDate, done = false, snoozeUntil = 0))
+        changed(r.id)
     }
 
     fun snooze(id: Long, minutes: Int) {

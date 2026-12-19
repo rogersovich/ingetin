@@ -10,6 +10,8 @@ object Fmt {
     private val shortDate = DateTimeFormatter.ofPattern("EEE, d MMM", id)
     private val longDate = DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy", id)
     private val month = DateTimeFormatter.ofPattern("MMMM", id)
+    private val monthYear = DateTimeFormatter.ofPattern("MMMM yyyy", id)
+    private val dayMonth = DateTimeFormatter.ofPattern("d MMM", id)
 
     fun rupiah(amount: Long): String = "Rp" + group(amount)
 
@@ -26,6 +28,10 @@ object Fmt {
     fun date(d: LocalDate): String = d.format(shortDate)
     fun longDate(d: LocalDate): String = d.format(longDate)
     fun month(d: LocalDate): String = d.format(month).replaceFirstChar { it.uppercase() }
+
+    fun dayMonth(d: LocalDate): String = d.format(dayMonth)
+
+    fun monthYear(d: LocalDate): String = d.format(monthYear).replaceFirstChar { it.uppercase() }
 
     fun time(minute: Int): String = "%02d.%02d".format(minute / 60, minute % 60)
 

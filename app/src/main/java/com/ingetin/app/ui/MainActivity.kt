@@ -33,6 +33,7 @@ import com.ingetin.app.widget.IngetinWidget
 
 private const val HOME = -1L
 private const val NEW = 0L
+private const val HISTORY = -2L
 
 class MainActivity : ComponentActivity() {
 
@@ -76,6 +77,7 @@ class MainActivity : ComponentActivity() {
                             seen = seen,
                             actions = HomeActions(
                                 add = { route = NEW },
+                                history = { route = HISTORY },
                                 open = { route = it },
                                 pay = { Repo.markPaid(it) },
                                 askNotifications = ::requestNotifications,
@@ -86,6 +88,14 @@ class MainActivity : ComponentActivity() {
                                     perms.value = readPerms()
                                 },
                             ),
+                        )
+                    } else if (r == HISTORY) {
+                        val history by Repo.history.collectAsState()
+                        HistoryScreen(
+                            history = history,
+                            canUndo = { Repo.canUndo(it) },
+                            onUndo = { Repo.undoPayment(it) },
+                            onBack = { route = HOME },
                         )
                     } else {
                         val existing = remember(r) { if (r == NEW) null else Repo.get(r) }
